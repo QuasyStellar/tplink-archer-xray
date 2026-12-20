@@ -42,9 +42,22 @@ LASTFIX=$TMP/lastfix
 say() { echo "xray: $*"; }
 has() { command -v "$1" >/dev/null 2>&1; }
 
-# архитектура по ELF-заголовку busybox: e_ident[4]=class, [5]=endian, e_machine (2 байта)
+# архитектура: uname -m, а если неоднозначно (mips) - ELF-заголовок busybox через od
 detect_arch() {
     [ -n "$XRAY_ARCH" ] && { echo "$XRAY_ARCH"; return; }
+    a=$(case "$(uname -m)" in
+        armv5*|armv6*) echo arm32-v5 ;;
+        armv7*|armv8l) echo arm32-v7a ;;
+        aarch64|arm64) echo arm64-v8a ;;
+        x86_64|amd64) echo 64 ;;
+        i[3-6]86) echo 32 ;;
+        riscv64) echo riscv64 ;;
+        mipsel) echo mips32le ;;
+        mips64el) echo mips64le ;;
+        mips64) echo mips64 ;;
+    esac)
+    [ -n "$a" ] && { echo "$a"; return; }
+    has od || return 1
     bb=${BUSYBOX_SRC:-/bin/busybox}
     [ -r "$bb" ] || bb=$(command -v busybox)
     [ -r "$bb" ] || return 1
@@ -130,7 +143,7 @@ download_xray() {
         say "ВНИМАНИЕ: контрольной суммы нет"
     fi
 
-    if [ "$(od -An -c -N2 "$ZIP" | tr -d ' ')" = "PK" ]; then
+    if [ "$(head -c 2 "$ZIP")" = "PK" ]; then
         unzip -o -q "$ZIP" xray -d "$TMP" || { say "unzip не смог (нет applet?) - отдайте со своего сервера сырой бинарь"; return 1; }
         rm -f "$ZIP"
     else
