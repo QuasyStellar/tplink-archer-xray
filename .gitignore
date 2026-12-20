@@ -1,0 +1,4 @@
+config.json
+*.prev
+/tmp/
+xray-personal.sh
