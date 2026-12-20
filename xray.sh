@@ -105,7 +105,8 @@ ensure_tun() {
     [ -c /dev/net/tun ] && return 0
     mkdir -p /dev/net
     [ -e /dev/net/tun ] || mknod /dev/net/tun c 10 200 2>/dev/null
-    if [ ! -c /dev/net/tun ]; then
+    # проверять надо модуль, а не узел: узел может быть, а драйвера в ядре нет -> ENODEV
+    if ! grep -q '^tun ' /proc/modules 2>/dev/null; then
         modprobe tun 2>/dev/null
         m=$(find /lib/modules -name 'tun.ko*' 2>/dev/null | head -n1)
         [ -n "$m" ] && insmod "$m" 2>/dev/null
