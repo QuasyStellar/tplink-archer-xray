@@ -184,6 +184,8 @@ build_routes() {
 }
 
 start_xray() {
+    # Go проверяет сертификат сервера по SSL_CERT_FILE, если в прошивке нет ca-certificates
+    [ -n "$CAFILE" ] && [ -s "$CAFILE" ] && export SSL_CERT_FILE="$CAFILE"
     killall xray 2>/dev/null; sleep 1
     GOMEMLIMIT=$GOMEMLIMIT "$BIN" run -c "$CFG" >/dev/null 2>&1 &
     n=0
