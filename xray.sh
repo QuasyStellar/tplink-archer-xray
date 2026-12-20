@@ -171,6 +171,10 @@ build_routes() {
     TMPX=$TMP/routes.txt
     if [ -n "$ROUTES_URL" ]; then fetch "$ROUTES_URL" "$TMPX" || say "список сетей не скачался"
     elif [ -n "$ROUTES_SRC" ]; then cp "$ROUTES_SRC" "$TMPX" 2>/dev/null
+    elif [ -s "$CFG" ]; then
+        # без списка: сети из ip-правил конфига + диапазон Fake-IP DNS
+        awk '/"ip": *\[/ { if ($0 ~ /\]/) next; inlist = 1; next } inlist && /\]/ { inlist = 0; next } inlist { line = $0; gsub(/[", ]/, "", line); if (line ~ /^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+\/[0-9]+$/) print line }' "$CFG" > "$TMPX"
+        echo "198.18.0.0/15" >> "$TMPX"
     fi
     if [ -s "$TMPX" ]; then
         grep -E '^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$' "$TMPX" | sed 's#^#route replace #; s#$# dev xray0 table 100#' >> "$BATCH"
