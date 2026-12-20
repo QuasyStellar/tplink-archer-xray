@@ -373,7 +373,11 @@ start() {
             date +%s > "$DLFAIL"
         fi
     fi
-    if [ -x "$BIN" ] && [ ! -s "$CFG" ]; then fetch_config || say "нет конфига"; fi
+    if [ -n "$CONFIG_SRC" ]; then
+        cmp -s "$CONFIG_SRC" "$CFG" || fetch_config || say "нет конфига"
+    elif [ -x "$BIN" ] && [ ! -s "$CFG" ]; then
+        fetch_config || say "нет конфига"
+    fi
     [ -s "$BATCH" ] || build_routes
     if [ -x "$BIN" ] && [ -s "$CFG" ] && ! pidof xray >/dev/null; then
         start_xray || exit 0     # не вышло - повторит следующая минута
