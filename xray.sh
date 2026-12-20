@@ -90,8 +90,12 @@ ensure_tun() {
     [ -c /dev/net/tun ] && return 0
     mkdir -p /dev/net
     [ -e /dev/net/tun ] || mknod /dev/net/tun c 10 200 2>/dev/null
-    [ -c /dev/net/tun ] || insmod tun 2>/dev/null || true
-    [ -c /dev/net/tun ] || { say "нет /dev/net/tun: в прошивке нет TUN (insmod tun тоже не помог)"; return 1; }
+    if [ ! -c /dev/net/tun ]; then
+        modprobe tun 2>/dev/null
+        m=$(find /lib/modules -name 'tun.ko*' 2>/dev/null | head -n1)
+        [ -n "$m" ] && insmod "$m" 2>/dev/null
+    fi
+    [ -c /dev/net/tun ] || { say "нет /dev/net/tun: TUN не поднялся (нет tun.ko?)"; return 1; }
 }
 
 download_xray() {
