@@ -29,6 +29,7 @@ ROUTES_URL=${ROUTES_URL:-}
 ROUTES_SRC=${ROUTES_SRC:-}
 XRAY_ARCH=${XRAY_ARCH:-}
 INSECURE=${INSECURE:-0}          # 1 - https без проверки сертификата (старый OpenSSL прошивки)
+CAFILE=${CAFILE:-}              # свой CA-бандл (например /tp_data/ca.pem), если прошивка не знает сертификаты
 GOMEMLIMIT=${GOMEMLIMIT:-256MiB}
 
 BIN=$TMP/xray
@@ -84,6 +85,7 @@ detect_arch() {
 fetch() {
     if has curl; then
         if [ "$INSECURE" = 1 ]; then curl -fkL --connect-timeout 10 -o "$2" "$1"
+        elif [ -n "$CAFILE" ] && [ -s "$CAFILE" ]; then curl --cacert "$CAFILE" -fL --connect-timeout 10 -o "$2" "$1"
         else curl -fL --connect-timeout 10 -o "$2" "$1"; fi
     elif has wget; then
         if [ "$INSECURE" = 1 ]; then wget --no-check-certificate -O "$2" "$1"
